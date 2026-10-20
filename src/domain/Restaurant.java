@@ -1,11 +1,11 @@
 package domain;
-public class Restaurent {
+public class Restaurant {
     private int id;
     private String name;
     private String address;
     private String phone;
     private boolean isOpen;
-    public Restaurent(int id, String name, String address,
+    public Restaurant(int id, String name, String address,
                       String phone, boolean isOpen) {
         this.setId(id);
         this.setName(name);

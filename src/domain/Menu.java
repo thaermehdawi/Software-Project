@@ -1,5 +1,4 @@
 package domain;
-
 public class Menu {
     private int id;
     private int restaurantId;
