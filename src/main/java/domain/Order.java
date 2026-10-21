@@ -27,8 +27,8 @@ public class Order {
 
     public Order(int id, int customerId, int restaurantId, OrderType type,
                  DeliveryAddress deliveryAddress, LocalDateTime scheduledFor) {
-        if (type == null) {
-            throw new IllegalArgumentException("Order type is required");
+        if (id <= 0 || customerId <= 0 || restaurantId <= 0 || type == null) {
+            throw new IllegalArgumentException("Order requires positive IDs and a type");
         }
         this.id = id;
         this.customerId = customerId;
@@ -89,13 +89,17 @@ public class Order {
         for (OrderItem item : items) {
             subtotal += item.getSubtotal();
         }
+        if (!Double.isFinite(subtotal)) {
+            throw new IllegalArgumentException("Order total is too large");
+        }
         totalPrice = round(subtotal);
     }
 
     public void setPriceQuote(double pricedFood, double deliveryFee) {
         if (quoted || status != OrderStatus.PENDING
                 || !Double.isFinite(pricedFood) || pricedFood < 0
-                || !Double.isFinite(deliveryFee) || deliveryFee < 0) {
+                || !Double.isFinite(deliveryFee) || deliveryFee < 0
+                || !Double.isFinite(pricedFood + deliveryFee)) {
             throw new IllegalArgumentException("Invalid order price quote");
         }
         this.deliveryFee = round(deliveryFee);

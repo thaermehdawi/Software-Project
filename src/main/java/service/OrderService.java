@@ -10,13 +10,14 @@ import domain.OrderStatus;
 import domain.OrderType;
 import domain.PaymentStatus;
 import domain.Restaurant;
+import persistence.InMemoryRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class OrderService {
-    private final List<Order> orders = new ArrayList<>();
+    private final InMemoryRepository<Order> orders = new InMemoryRepository<>();
     private final RestaurantService restaurants;
     private final MenuService menus;
     private final Clock clock;
@@ -86,6 +87,9 @@ public class OrderService {
         double fee = deliveryFeeStrategy.fee(address.getDistanceKm(), type);
         order.setPriceQuote(pricedFood - discount, fee);
         addOrder(order);
+        for (OrderObserver observer : observers) {
+            observer.onStatusChanged(order, OrderStatus.PENDING);
+        }
         return order;
     }
 
@@ -93,29 +97,19 @@ public class OrderService {
         if (order == null) {
             throw new IllegalArgumentException("Order cannot be null");
         }
-        for (Order existing : orders) {
-            if (existing.getId() == order.getId()) {
-                throw new IllegalArgumentException("Order ID already exists");
-            }
-        }
-        orders.add(order);
+        orders.add(order.getId(), order);
         nextOrderId = Math.max(nextOrderId, order.getId() + 1);
     }
 
     public Order getOrder(int id) {
-        for (Order order : orders) {
-            if (order.getId() == id) {
-                return order;
-            }
-        }
-        throw new IllegalArgumentException("Order not found");
+        return orders.get(id);
     }
 
-    public ArrayList<Order> getAllOrders() { return new ArrayList<>(orders); }
+    public ArrayList<Order> getAllOrders() { return new ArrayList<>(orders.all()); }
 
     public ArrayList<Order> getOrdersByCustomer(int customerId) {
         ArrayList<Order> result = new ArrayList<>();
-        for (Order order : orders) {
+        for (Order order : orders.all()) {
             if (order.getCustomerId() == customerId) {
                 result.add(order);
             }
@@ -124,7 +118,7 @@ public class OrderService {
     }
 
     public boolean updateOrderStatus(int orderId, String newStatus) {
-        for (Order order : orders) {
+        for (Order order : orders.all()) {
             if (order.getId() == orderId) {
                 OrderStatus status = OrderStatus.parse(newStatus);
                 order.transitionTo(status);

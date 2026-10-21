@@ -88,4 +88,24 @@ class DeliveryAssignmentTest {
         assertTrue(messages.get(5).contains("DELIVERED"));
         assertTrue(driver.isAvailable());
     }
+
+    @Test
+    void restaurantAndDriverObserversReceiveRelevantEvents() {
+        List<String> restaurantMessages = new ArrayList<>();
+        List<String> driverMessages = new ArrayList<>();
+        orders.addObserver(new RestaurantNotificationObserver((id, message) -> {
+            assertEquals(1, id);
+            restaurantMessages.add(message);
+        }));
+        orders.addObserver(new DriverNotificationObserver((id, message) -> {
+            assertEquals(3, id);
+            driverMessages.add(message);
+        }));
+        Driver driver = new Driver(3, DriverType.CAR, 1, 15, 20, 0);
+        orders.assignDriver(order.getId(), Arrays.asList(driver), new NearestDriverStrategy());
+        orders.updateOrderStatus(order.getId(), "CONFIRMED");
+        assertEquals(2, restaurantMessages.size());
+        assertEquals(2, driverMessages.size());
+        assertTrue(driverMessages.get(0).contains("Assigned"));
+    }
 }

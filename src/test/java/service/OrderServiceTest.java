@@ -53,6 +53,8 @@ class OrderServiceTest {
         assertEquals(71, order.getTotalPrice());
         assertEquals(30, order.getItems().get(0).getUnitPrice());
         assertEquals(1, orders.getOrdersByCustomer(7).size());
+        order.getItems().clear();
+        assertEquals(1, order.getItems().size());
         assertThrows(IllegalStateException.class,
                 () -> order.addItem(new domain.OrderItem(2, order.getId(), 1, 1, 30)));
     }

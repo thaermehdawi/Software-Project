@@ -1,117 +1,67 @@
 package app;
-import service.RestaurantService;
-import service.MenuService;
-import domain.User;
-import domain.Restaurant;
+
+import domain.DeliveryAddress;
+import domain.Driver;
+import domain.DriverType;
 import domain.Menu;
 import domain.Order;
-import domain.OrderItem;
+import domain.OrderRequestItem;
+import domain.OrderType;
+import domain.Restaurant;
+import domain.User;
+import java.time.Clock;
+import java.util.Arrays;
+import service.AuthService;
+import service.CustomerNotificationObserver;
+import service.MenuService;
+import service.NearestDriverStrategy;
+import service.OrderService;
+import service.RestaurantService;
 
 public class Main {
-
     public static void main(String[] args) {
+        AuthService auth = new AuthService();
+        User customer = new User(1, "Ahmad", "ahmad@example.com", "demo123", "CUSTOMER");
+        auth.register(customer);
+        System.out.println("Logged in: " + auth.login("ahmad@example.com", "demo123").getName());
 
-        // Create User
-        User user = new User(
-            1, "Ahmad", "ahmad@gmail.com",
-            "123456", "CUSTOMER"
-        );
+        RestaurantService restaurants = new RestaurantService();
+        Restaurant pizzaHouse = new Restaurant(1, "Pizza House", "Nablus", "0599999999", true);
+        pizzaHouse.setDeliveryRadiusKm(10);
+        pizzaHouse.setMinimumOrderValue(20);
+        restaurants.addRestaurant(pizzaHouse);
+        restaurants.addRestaurant(new Restaurant(2, "Closed Kitchen", "Nablus", "0591111111", false));
 
-        // Create Restaurant
-        Restaurant restaurant = new Restaurant(
-            1, "Pizza House", "Nablus",
-            "0599999999", true
-        );
+        MenuService menus = new MenuService();
+        menus.addMenuItem(new Menu(1, 1, "Pizza", "Cheese Pizza", 30, true));
+        menus.addMenuItem(new Menu(2, 1, "Pasta", "Chicken Pasta", 25, true));
+        menus.addMenuItem(new Menu(3, 1, "Soup", "Tomato Soup", 10, false));
 
-        // Create Menu Items
-        Menu pizza = new Menu(
-            1, 1, "Pizza", "Cheese Pizza",
-            30.0, true
-        );
-
-        Menu burger = new Menu(
-            2, 1, "Burger", "Beef Burger",
-            20.0, true
-        );
-
-        // Create Order
-        Order order = new Order(
-            1, user.getId(), restaurant.getId(), "PENDING"
-        );
-
-        // Create Order Items
-        OrderItem item1 = new OrderItem(
-            1, order.getId(), pizza.getId(),
-            2, pizza.getPrice()
-        );
-
-        OrderItem item2 = new OrderItem(
-            2, order.getId(), burger.getId(),
-            3, burger.getPrice()
-        );
-
-        // Add Items to Order
-        order.addItem(item1);
-        order.addItem(item2);
-
-        // Display Order Information
-        System.out.println("Customer: " + user.getName());
-        System.out.println("Restaurant: " + restaurant.getName());
-        System.out.println("Order Status: " + order.getStatus());
-        System.out.println("Total Price: "
-                           + order.getTotalPrice() + " NIS");
-
-        // ---------------------------------------
-        // Test RestaurantService
-        // ---------------------------------------
-
-        RestaurantService restaurantService = new RestaurantService();
-
-        // Create more restaurants
-        Restaurant r1 = new Restaurant(
-            2, "Burger House", "Nablus",
-            "0591111111", true
-        );
-
-        Restaurant r2 = new Restaurant(
-            3, "Pizza Land", "Ramallah",
-            "0592222222", false
-        );
-
-        Restaurant r3 = new Restaurant(
-            4, "Shawarma House", "Jenin",
-            "0593333333", true
-        );
-
-        // Add restaurants to service
-        restaurantService.addRestaurant(restaurant);
-        restaurantService.addRestaurant(r1);
-        restaurantService.addRestaurant(r2);
-        restaurantService.addRestaurant(r3);
-
-        // Display all restaurants
-        System.out.println("\nAll Restaurants:");
-
-        for (Restaurant r : restaurantService.getAllRestaurants()) {
-            System.out.println(r.getName());
+        System.out.println("Open restaurants:");
+        for (Restaurant restaurant : restaurants.getOpenRestaurants()) {
+            System.out.println("- " + restaurant.getName());
         }
-        MenuService m=new MenuService();
-        m.addMenuItem(burger);
-        m.addMenuItem(pizza);
-        Menu pasta =new Menu(3,restaurant.getId(), "pasta","Chicken pasta",25.0,false);
-        m.addMenuItem(pasta);
-        System.out.println("\nAll Menu Items:");
-        for(Menu item :m.getMenuByRestaurant(restaurant.getId())) {
-        	System.out.println(item.getName() + "-" + item.getPrice() + "NIS");
+        System.out.println("Available menu:");
+        for (Menu item : menus.getAvailableMenuItems(pizzaHouse.getId())) {
+            System.out.println("- " + item.getName() + ": " + item.getPrice() + " NIS");
         }
-        System.out.println("\nAvailable Menu Items :");
-        for(Menu item : m.getAvailableMenuItems(restaurant.getId())) {
-        	System.out.println(item.getName() + "-" + item.getPrice() + "NIS");
-        }
-        System.out.println("\nOpen Restaurants:");
 
-        for (Restaurant r : restaurantService.getOpenRestaurants()) {
-            System.out.println(r.getName());
-        }
+        OrderService orders = new OrderService(restaurants, menus, Clock.systemDefaultZone());
+        orders.addObserver(new CustomerNotificationObserver((customerId, message) ->
+                System.out.println("Notification to customer " + customerId + ": " + message)));
+        Order order = orders.placeOrder(customer.getId(), pizzaHouse.getId(),
+                Arrays.asList(new OrderRequestItem(1, 2), new OrderRequestItem(2, 1)),
+                new DeliveryAddress("Nablus", "Main Street 12", 3), OrderType.STANDARD, null);
+        System.out.println("Order total: " + order.getTotalPrice() + " NIS");
+
+        Driver driver = new Driver(1, DriverType.MOTORCYCLE, 2, 20, 8, 0);
+        orders.assignDriver(order.getId(), Arrays.asList(driver), new NearestDriverStrategy());
+        orders.updateOrderStatus(order.getId(), "CONFIRMED");
+        orders.updateOrderStatus(order.getId(), "PREPARING");
+        orders.updateOrderStatus(order.getId(), "READY");
+        orders.updateOrderStatus(order.getId(), "OUT_FOR_DELIVERY");
+        System.out.println("Cash payment accepted: "
+                + orders.processCashPayment(order.getId(), order.getTotalPrice()));
+        orders.updateOrderStatus(order.getId(), "DELIVERED");
     }
 }

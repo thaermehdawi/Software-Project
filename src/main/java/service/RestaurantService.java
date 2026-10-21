@@ -1,10 +1,11 @@
 package service;
 import java.util.ArrayList;
 import domain.Restaurant;
+import persistence.InMemoryRepository;
 public class RestaurantService {
-    private final ArrayList<Restaurant> restaurants;
+    private final InMemoryRepository<Restaurant> restaurants;
     public RestaurantService() {
-        restaurants = new ArrayList<>();
+        restaurants = new InMemoryRepository<>();
     }
     public void addRestaurant(Restaurant restaurant) {
         if (restaurant == null) {
@@ -12,27 +13,17 @@ public class RestaurantService {
                 "Restaurant cannot be null"
             );
         }
-        for (Restaurant existing : restaurants) {
-            if (existing.getId() == restaurant.getId()) {
-                throw new IllegalArgumentException("Restaurant ID already exists");
-            }
-        }
-        restaurants.add(restaurant);
+        restaurants.add(restaurant.getId(), restaurant);
     }
     public Restaurant getRestaurant(int id) {
-        for (Restaurant restaurant : restaurants) {
-            if (restaurant.getId() == id) {
-                return restaurant;
-            }
-        }
-        throw new IllegalArgumentException("Restaurant not found");
+        return restaurants.get(id);
     }
     public ArrayList<Restaurant> getAllRestaurants() {
-        return new ArrayList<>(restaurants);
+        return new ArrayList<>(restaurants.all());
     }
     public ArrayList<Restaurant> getOpenRestaurants() {
         ArrayList<Restaurant> openRestaurants = new ArrayList<>();
-        for (Restaurant restaurant : restaurants) {
+        for (Restaurant restaurant : restaurants.all()) {
             if (restaurant.isOpen()) {
                 openRestaurants.add(restaurant);
             }
