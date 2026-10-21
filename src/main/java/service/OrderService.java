@@ -8,6 +8,7 @@ import domain.OrderItem;
 import domain.OrderRequestItem;
 import domain.OrderStatus;
 import domain.OrderType;
+import domain.PaymentStatus;
 import domain.Restaurant;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -20,6 +21,10 @@ public class OrderService {
     private final MenuService menus;
     private final Clock clock;
     private final List<OrderObserver> observers = new ArrayList<>();
+    private PricingStrategy pricingStrategy = new NormalPricingStrategy();
+    private DiscountStrategy discountStrategy = new NoDiscountStrategy();
+    private DeliveryFeeStrategy deliveryFeeStrategy = new DistanceDeliveryFeeStrategy();
+    private PaymentGateway paymentGateway = new CashPaymentGateway();
     private int nextOrderId = 1;
 
     public OrderService() {
@@ -72,11 +77,14 @@ public class OrderService {
         if (order.getSubtotal() < restaurant.getMinimumOrderValue()) {
             throw new IllegalArgumentException("Order is below the restaurant minimum");
         }
-        double fee = 5 + 2 * address.getDistanceKm();
-        if (type == OrderType.EXPRESS) {
-            fee += 10;
+        double pricedFood = pricingStrategy.price(order.getSubtotal());
+        double discount = discountStrategy.discount(pricedFood);
+        if (!Double.isFinite(pricedFood) || pricedFood < 0
+                || !Double.isFinite(discount) || discount < 0 || discount > pricedFood) {
+            throw new IllegalStateException("Pricing strategy returned an invalid price");
         }
-        order.setPriceQuote(order.getSubtotal(), fee);
+        double fee = deliveryFeeStrategy.fee(address.getDistanceKm(), type);
+        order.setPriceQuote(pricedFood - discount, fee);
         addOrder(order);
         return order;
     }
@@ -160,5 +168,38 @@ public class OrderService {
             throw new IllegalArgumentException("Observer cannot be null");
         }
         observers.add(observer);
+    }
+
+    public boolean processCashPayment(int orderId, double amount) {
+        Order order = getOrder(orderId);
+        if (order.getOrderStatus() == OrderStatus.CANCELLED
+                || order.getOrderStatus() == OrderStatus.DELIVERED
+                || order.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new IllegalStateException("Payment cannot be changed for this order");
+        }
+        boolean accepted = Double.isFinite(amount) && amount >= 0
+                && paymentGateway.processCash(order, amount);
+        order.recordPayment(accepted);
+        return accepted;
+    }
+
+    public void setPricingStrategy(PricingStrategy strategy) {
+        if (strategy == null) throw new IllegalArgumentException("Pricing strategy is required");
+        pricingStrategy = strategy;
+    }
+
+    public void setDiscountStrategy(DiscountStrategy strategy) {
+        if (strategy == null) throw new IllegalArgumentException("Discount strategy is required");
+        discountStrategy = strategy;
+    }
+
+    public void setDeliveryFeeStrategy(DeliveryFeeStrategy strategy) {
+        if (strategy == null) throw new IllegalArgumentException("Delivery fee strategy is required");
+        deliveryFeeStrategy = strategy;
+    }
+
+    public void setPaymentGateway(PaymentGateway gateway) {
+        if (gateway == null) throw new IllegalArgumentException("Payment gateway is required");
+        paymentGateway = gateway;
     }
 }

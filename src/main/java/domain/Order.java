@@ -18,6 +18,7 @@ public class Order {
     private double totalPrice;
     private boolean quoted;
     private Driver assignedDriver;
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
 
     public Order(int id, int customerId, int restaurantId, String status) {
         this(id, customerId, restaurantId, OrderType.STANDARD, null, null);
@@ -51,6 +52,15 @@ public class Order {
     public double getTotalPrice() { return totalPrice; }
     public ArrayList<OrderItem> getItems() { return new ArrayList<>(items); }
     public Driver getAssignedDriver() { return assignedDriver; }
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+
+    public void recordPayment(boolean accepted) {
+        if (status == OrderStatus.DELIVERED || status == OrderStatus.CANCELLED
+                || paymentStatus == PaymentStatus.PAID) {
+            throw new IllegalStateException("Payment cannot be changed for this order");
+        }
+        paymentStatus = accepted ? PaymentStatus.PAID : PaymentStatus.REJECTED;
+    }
 
     public void assignDriver(Driver driver) {
         if (driver == null || assignedDriver != null || status == OrderStatus.CANCELLED
