@@ -43,8 +43,8 @@ public class Menu {
         return price;
     }
     public void setPrice(double price) {
-        if (price < 0) {
-            throw new IllegalArgumentException("Price cannot be negative");
+        if (!Double.isFinite(price) || price < 0) {
+            throw new IllegalArgumentException("Price must be a finite non-negative number");
         }
         this.price = price;
     }

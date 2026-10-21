@@ -17,18 +17,27 @@ public class User {
 		return password;
 	}
 	public void setPassword(String password) {
+		if (password == null || password.isEmpty()) {
+			throw new IllegalArgumentException("Password cannot be empty");
+		}
 		this.password = password;
 	}
 	public String getRole() {
 		return role;
 	}
 	public void setRole(String role) {
+		if (!"CUSTOMER".equals(role) && !"MANAGER".equals(role)) {
+			throw new IllegalArgumentException("Role must be CUSTOMER or MANAGER");
+		}
 		this.role = role;
 	}
 	public String getEmail() {
 		return email;
 	}
 	public void setEmail(String email) {
+		if (email == null || !email.contains("@") || email.trim().isEmpty()) {
+			throw new IllegalArgumentException("Invalid email");
+		}
 		this.email = email;
 	}
 	public String getName() {

@@ -2,7 +2,7 @@ package service;
 import java.util.ArrayList;
 import domain.Restaurant;
 public class RestaurantService {
-    private ArrayList<Restaurant> restaurants;
+    private final ArrayList<Restaurant> restaurants;
     public RestaurantService() {
         restaurants = new ArrayList<>();
     }
@@ -12,7 +12,20 @@ public class RestaurantService {
                 "Restaurant cannot be null"
             );
         }
+        for (Restaurant existing : restaurants) {
+            if (existing.getId() == restaurant.getId()) {
+                throw new IllegalArgumentException("Restaurant ID already exists");
+            }
+        }
         restaurants.add(restaurant);
+    }
+    public Restaurant getRestaurant(int id) {
+        for (Restaurant restaurant : restaurants) {
+            if (restaurant.getId() == id) {
+                return restaurant;
+            }
+        }
+        throw new IllegalArgumentException("Restaurant not found");
     }
     public ArrayList<Restaurant> getAllRestaurants() {
         return new ArrayList<>(restaurants);

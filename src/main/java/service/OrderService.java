@@ -25,7 +25,7 @@ public class OrderService {
         return customerOrders;
     }
     public boolean updateOrderStatus(int orderId, String newStatus) {
-        if (newStatus == null || newStatus.isBlank()) {
+        if (newStatus == null || newStatus.trim().isEmpty()) {
             throw new IllegalArgumentException(
                 "Order status cannot be empty"
             );
