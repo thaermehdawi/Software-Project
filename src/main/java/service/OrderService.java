@@ -1,41 +1,129 @@
 package service;
-import java.util.ArrayList;
+
+import domain.DeliveryAddress;
+import domain.Menu;
 import domain.Order;
+import domain.OrderItem;
+import domain.OrderRequestItem;
+import domain.OrderStatus;
+import domain.OrderType;
+import domain.Restaurant;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 public class OrderService {
-    private ArrayList<Order> order;
+    private final List<Order> orders = new ArrayList<>();
+    private final RestaurantService restaurants;
+    private final MenuService menus;
+    private final Clock clock;
+    private int nextOrderId = 1;
+
     public OrderService() {
-        order = new ArrayList<>();
+        this(new RestaurantService(), new MenuService(), Clock.systemDefaultZone());
     }
-    public void addOrder(Order o) {
-        if (o == null) {
+
+    public OrderService(RestaurantService restaurants, MenuService menus, Clock clock) {
+        if (restaurants == null || menus == null || clock == null) {
+            throw new IllegalArgumentException("Order dependencies are required");
+        }
+        this.restaurants = restaurants;
+        this.menus = menus;
+        this.clock = clock;
+    }
+
+    public Order placeOrder(int customerId, int restaurantId, List<OrderRequestItem> requested,
+                            DeliveryAddress address, OrderType type, LocalDateTime scheduledFor) {
+        Restaurant restaurant = restaurants.getRestaurant(restaurantId);
+        if (!restaurant.isOpen()) {
+            throw new IllegalArgumentException("Restaurant is closed");
+        }
+        if (requested == null || requested.isEmpty()) {
+            throw new IllegalArgumentException("Order cannot be empty");
+        }
+        if (address == null || !restaurant.getAddress().equalsIgnoreCase(address.getCity())
+                || address.getDistanceKm() > restaurant.getDeliveryRadiusKm()) {
+            throw new IllegalArgumentException("Address is outside the delivery zone");
+        }
+        if (type == null || (type == OrderType.SCHEDULED
+                && (scheduledFor == null || !scheduledFor.isAfter(LocalDateTime.now(clock))))) {
+            throw new IllegalArgumentException("Scheduled orders need a future delivery time");
+        }
+        if (type != OrderType.SCHEDULED && scheduledFor != null) {
+            throw new IllegalArgumentException("Only scheduled orders may set a delivery time");
+        }
+
+        Order order = new Order(nextOrderId, customerId, restaurantId, type, address, scheduledFor);
+        int itemId = 1;
+        for (OrderRequestItem request : requested) {
+            if (request == null) {
+                throw new IllegalArgumentException("Order item cannot be null");
+            }
+            Menu item = menus.getMenuItem(request.getMenuItemId());
+            if (item.getRestaurantId() != restaurantId || !item.isAvailable()) {
+                throw new IllegalArgumentException("Menu item is unavailable for this restaurant");
+            }
+            order.addItem(new OrderItem(itemId++, order.getId(), item.getId(),
+                    request.getQuantity(), item.getPrice()));
+        }
+        if (order.getSubtotal() < restaurant.getMinimumOrderValue()) {
+            throw new IllegalArgumentException("Order is below the restaurant minimum");
+        }
+        double fee = 5 + 2 * address.getDistanceKm();
+        if (type == OrderType.EXPRESS) {
+            fee += 10;
+        }
+        order.setPriceQuote(order.getSubtotal(), fee);
+        addOrder(order);
+        return order;
+    }
+
+    public void addOrder(Order order) {
+        if (order == null) {
             throw new IllegalArgumentException("Order cannot be null");
         }
-        order.add(o);
-    }
-    public ArrayList<Order> getAllOrders() {
-        return new ArrayList<>(order);
-    }
-    public ArrayList<Order> getOrdersByCustomer(int customerId) {
-        ArrayList<Order> customerOrders = new ArrayList<>();
-        for (Order o : order) {
-            if (o.getCustomerId() == customerId) {
-                customerOrders.add(o);
+        for (Order existing : orders) {
+            if (existing.getId() == order.getId()) {
+                throw new IllegalArgumentException("Order ID already exists");
             }
         }
-        return customerOrders;
+        orders.add(order);
+        nextOrderId = Math.max(nextOrderId, order.getId() + 1);
     }
-    public boolean updateOrderStatus(int orderId, String newStatus) {
-        if (newStatus == null || newStatus.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                "Order status cannot be empty"
-            );
+
+    public Order getOrder(int id) {
+        for (Order order : orders) {
+            if (order.getId() == id) {
+                return order;
+            }
         }
-        for (Order o : order) {
-            if (o.getId() == orderId) {
-                o.setStatus(newStatus);
+        throw new IllegalArgumentException("Order not found");
+    }
+
+    public ArrayList<Order> getAllOrders() { return new ArrayList<>(orders); }
+
+    public ArrayList<Order> getOrdersByCustomer(int customerId) {
+        ArrayList<Order> result = new ArrayList<>();
+        for (Order order : orders) {
+            if (order.getCustomerId() == customerId) {
+                result.add(order);
+            }
+        }
+        return result;
+    }
+
+    public boolean updateOrderStatus(int orderId, String newStatus) {
+        for (Order order : orders) {
+            if (order.getId() == orderId) {
+                order.transitionTo(OrderStatus.parse(newStatus));
                 return true;
             }
         }
         return false;
+    }
+
+    public boolean cancelOrder(int orderId) {
+        return updateOrderStatus(orderId, OrderStatus.CANCELLED.name());
     }
 }

@@ -5,6 +5,8 @@ public class Restaurant {
     private String address;
     private String phone;
     private boolean isOpen;
+    private double deliveryRadiusKm = 15;
+    private double minimumOrderValue = 0;
     public Restaurant(int id, String name, String address,
                       String phone, boolean isOpen) {
         this.setId(id);
@@ -42,5 +44,19 @@ public class Restaurant {
     }
     public void setOpen(boolean isOpen) {
         this.isOpen = isOpen;
+    }
+    public double getDeliveryRadiusKm() { return deliveryRadiusKm; }
+    public void setDeliveryRadiusKm(double deliveryRadiusKm) {
+        if (!Double.isFinite(deliveryRadiusKm) || deliveryRadiusKm < 0) {
+            throw new IllegalArgumentException("Invalid delivery radius");
+        }
+        this.deliveryRadiusKm = deliveryRadiusKm;
+    }
+    public double getMinimumOrderValue() { return minimumOrderValue; }
+    public void setMinimumOrderValue(double minimumOrderValue) {
+        if (!Double.isFinite(minimumOrderValue) || minimumOrderValue < 0) {
+            throw new IllegalArgumentException("Invalid minimum order value");
+        }
+        this.minimumOrderValue = minimumOrderValue;
     }
 }
