@@ -17,6 +17,7 @@ public class Order {
     private double deliveryFee;
     private double totalPrice;
     private boolean quoted;
+    private Driver assignedDriver;
 
     public Order(int id, int customerId, int restaurantId, String status) {
         this(id, customerId, restaurantId, OrderType.STANDARD, null, null);
@@ -49,6 +50,15 @@ public class Order {
     public double getDeliveryFee() { return deliveryFee; }
     public double getTotalPrice() { return totalPrice; }
     public ArrayList<OrderItem> getItems() { return new ArrayList<>(items); }
+    public Driver getAssignedDriver() { return assignedDriver; }
+
+    public void assignDriver(Driver driver) {
+        if (driver == null || assignedDriver != null || status == OrderStatus.CANCELLED
+                || status == OrderStatus.DELIVERED || status == OrderStatus.OUT_FOR_DELIVERY) {
+            throw new IllegalStateException("Driver cannot be assigned to this order");
+        }
+        assignedDriver = driver;
+    }
 
     public void addItem(OrderItem item) {
         if (item == null || item.getOrderId() != id) {

@@ -1,6 +1,7 @@
 package service;
 
 import domain.DeliveryAddress;
+import domain.Driver;
 import domain.Menu;
 import domain.Order;
 import domain.OrderItem;
@@ -18,6 +19,7 @@ public class OrderService {
     private final RestaurantService restaurants;
     private final MenuService menus;
     private final Clock clock;
+    private final List<OrderObserver> observers = new ArrayList<>();
     private int nextOrderId = 1;
 
     public OrderService() {
@@ -116,7 +118,14 @@ public class OrderService {
     public boolean updateOrderStatus(int orderId, String newStatus) {
         for (Order order : orders) {
             if (order.getId() == orderId) {
-                order.transitionTo(OrderStatus.parse(newStatus));
+                OrderStatus status = OrderStatus.parse(newStatus);
+                order.transitionTo(status);
+                if (status == OrderStatus.DELIVERED && order.getAssignedDriver() != null) {
+                    order.getAssignedDriver().release();
+                }
+                for (OrderObserver observer : observers) {
+                    observer.onStatusChanged(order, status);
+                }
                 return true;
             }
         }
@@ -125,5 +134,31 @@ public class OrderService {
 
     public boolean cancelOrder(int orderId) {
         return updateOrderStatus(orderId, OrderStatus.CANCELLED.name());
+    }
+
+    public Driver assignDriver(int orderId, List<Driver> drivers,
+                               DriverSelectionStrategy strategy) {
+        if (strategy == null) {
+            throw new IllegalArgumentException("Driver strategy is required");
+        }
+        Order order = getOrder(orderId);
+        if (order.getAssignedDriver() != null || order.getOrderStatus() == OrderStatus.CANCELLED
+                || order.getOrderStatus() == OrderStatus.DELIVERED) {
+            throw new IllegalStateException("Order cannot receive a driver");
+        }
+        Driver driver = strategy.select(drivers, order);
+        order.assignDriver(driver);
+        driver.markBusy();
+        for (OrderObserver observer : observers) {
+            observer.onDriverAssigned(order, driver);
+        }
+        return driver;
+    }
+
+    public void addObserver(OrderObserver observer) {
+        if (observer == null) {
+            throw new IllegalArgumentException("Observer cannot be null");
+        }
+        observers.add(observer);
     }
 }
