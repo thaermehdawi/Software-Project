@@ -19,4 +19,3 @@ if [ -z "$maven_cmd" ]; then
 fi
 
 "$maven_cmd" --batch-mode verify
-java -cp target/classes app.Main

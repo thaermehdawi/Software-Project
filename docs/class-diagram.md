@@ -8,6 +8,14 @@ classDiagram
     class Main {
         +main(args: String[]) void
     }
+    class ConsoleApplication {
+        -AuthService auth
+        -RestaurantService restaurants
+        -MenuService menus
+        -OrderService orders
+        -List drivers
+        +run() void
+    }
     class User {
         -int id
         -String email
@@ -173,10 +181,12 @@ classDiagram
     class RestaurantNotificationObserver
     class DriverNotificationObserver
 
-    Main --> AuthService
-    Main --> RestaurantService
-    Main --> MenuService
-    Main --> OrderService
+    Main --> ConsoleApplication
+    ConsoleApplication --> AuthService
+    ConsoleApplication --> RestaurantService
+    ConsoleApplication --> MenuService
+    ConsoleApplication --> OrderService
+    ConsoleApplication o-- Driver
     AuthService --> InMemoryRepository
     RestaurantService --> InMemoryRepository
     MenuService --> InMemoryRepository

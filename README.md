@@ -1,8 +1,7 @@
 # Smart Food Delivery Management System
 
 Java 8 compatible, in-memory implementation of a food delivery workflow. The
-`app.Main` class runs a small end-to-end demonstration of login, catalog browsing,
-order placement, driver assignment, cash payment, and delivery notifications.
+`app.Main` class starts an interactive console for customers and managers.
 
 ## Build and run
 
@@ -14,8 +13,30 @@ mvn verify
 java -cp target/classes app.Main
 ```
 
-On macOS or Linux, `./scripts/test.sh` runs both commands. On Windows, run the
-two commands above in a terminal with Maven and a JDK on the PATH.
+On macOS or Linux, `./scripts/test.sh` runs the build and tests; then use the
+`java` command above to start the console. On Windows, run the two commands in
+a terminal with Maven and a JDK on the PATH. In NetBeans, open this folder as a
+Maven project and run the `app.Main` class; enter choices in its Output window.
+If that window does not accept keyboard input, run the `java` command above in
+a terminal after building the project.
+
+The console has two sample accounts:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Customer | `ahmad@example.com` | `demo123` |
+| Manager | `manager@example.com` | `manager123` |
+
+The customer can browse restaurants and menus, place standard, express, or
+scheduled orders, view and cancel orders, and pay cash. The manager can view
+orders and drivers, assign a driver by nearest or fastest strategy, and advance
+order status. Enter `0` at any menu to exit; logging out returns to the login
+menu. Sample catalog and driver records are loaded at startup.
+
+For a first order, log in as the customer and choose **Place order**. Select
+restaurant `1`, standard order type `1`, city `Nablus`, a street, distance `3`,
+menu item `1`, quantity `2`, then menu item `0` to finish. The order total will
+be `71.00 NIS`. Log out with `7` to sign in as the manager and assign a driver.
 
 The JaCoCo HTML report is generated at `target/site/jacoco/index.html` by
 `mvn verify`. JUnit 5 tests cover valid and invalid order flows, pricing,
@@ -24,10 +45,11 @@ notifications, payment, and clock interactions.
 
 ## Project layout
 
-- `src/main/java/app`: presentation/demo entry point
+- `src/main/java/app`: interactive console and entry point
 - `src/main/java/service`: application logic and Strategy/Observer contracts
 - `src/main/java/domain`: orders, drivers, menus, and value objects
 - `src/main/java/persistence`: in-memory record storage
+- `src/test/java/app`: interactive console flow tests
 - `src/test/java/service`: JUnit 5 and Mockito tests
 - `docs/class-diagram.md`: UML class diagram
 
