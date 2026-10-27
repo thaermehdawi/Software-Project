@@ -11,7 +11,7 @@ public class Driver {
 
     public Driver(int id, DriverType type, double distanceToRestaurantKm,
                   int estimatedDeliveryMinutes, int capacityItems, double remainingRangeKm) {
-        if (type == null || !Double.isFinite(distanceToRestaurantKm)
+        if (id <= 0 || type == null || !Double.isFinite(distanceToRestaurantKm)
                 || distanceToRestaurantKm < 0 || estimatedDeliveryMinutes < 0
                 || capacityItems <= 0 || !Double.isFinite(remainingRangeKm)
                 || remainingRangeKm < 0) {
@@ -37,7 +37,7 @@ public class Driver {
             return false;
         }
         double deliveryKm = order.getDeliveryAddress().getDistanceKm();
-        int quantity = 0;
+        long quantity = 0;
         for (OrderItem item : order.getItems()) {
             quantity += item.getQuantity();
         }

@@ -64,9 +64,11 @@ public class Order {
 
     public void assignDriver(Driver driver) {
         if (driver == null || assignedDriver != null || status == OrderStatus.CANCELLED
-                || status == OrderStatus.DELIVERED || status == OrderStatus.OUT_FOR_DELIVERY) {
+                || status == OrderStatus.DELIVERED || status == OrderStatus.OUT_FOR_DELIVERY
+                || !driver.isEligible(this)) {
             throw new IllegalStateException("Driver cannot be assigned to this order");
         }
+        driver.markBusy();
         assignedDriver = driver;
     }
 
@@ -81,7 +83,7 @@ public class Order {
         calculateTotal();
     }
 
-    public void calculateTotal() {
+    private void calculateTotal() {
         if (quoted) {
             throw new IllegalStateException("Placed orders cannot be repriced");
         }
@@ -116,6 +118,10 @@ public class Order {
             throw new IllegalStateException("Cannot change order from " + status + " to " + next);
         }
         status = next;
+        if ((next == OrderStatus.CANCELLED || next == OrderStatus.DELIVERED)
+                && assignedDriver != null) {
+            assignedDriver.release();
+        }
     }
 
     private static double round(double value) {

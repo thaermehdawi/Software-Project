@@ -9,6 +9,7 @@ import domain.PaymentStatus;
 import domain.Restaurant;
 import java.time.Clock;
 import java.util.Arrays;
+import org.mockito.Mockito;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -56,5 +57,17 @@ class PricingPaymentTest {
         assertEquals(PaymentStatus.PAID, order.getPaymentStatus());
         assertThrows(IllegalStateException.class,
                 () -> orders.processCashPayment(order.getId(), 49));
+    }
+
+    @Test
+    void cashPaymentRejectsAnIncorrectAmountEvenIfGatewayWouldAcceptIt() {
+        Order order = place();
+        PaymentGateway gateway = Mockito.mock(PaymentGateway.class);
+        Mockito.when(gateway.processCash(order, 49.0009)).thenReturn(true);
+        orders.setPaymentGateway(gateway);
+
+        assertFalse(orders.processCashPayment(order.getId(), 49.0009));
+        assertEquals(PaymentStatus.REJECTED, order.getPaymentStatus());
+        Mockito.verifyNoInteractions(gateway);
     }
 }

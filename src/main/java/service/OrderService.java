@@ -122,9 +122,6 @@ public class OrderService {
             if (order.getId() == orderId) {
                 OrderStatus status = OrderStatus.parse(newStatus);
                 order.transitionTo(status);
-                if (status == OrderStatus.DELIVERED && order.getAssignedDriver() != null) {
-                    order.getAssignedDriver().release();
-                }
                 for (OrderObserver observer : observers) {
                     observer.onStatusChanged(order, status);
                 }
@@ -140,8 +137,8 @@ public class OrderService {
 
     public Driver assignDriver(int orderId, List<Driver> drivers,
                                DriverSelectionStrategy strategy) {
-        if (strategy == null) {
-            throw new IllegalArgumentException("Driver strategy is required");
+        if (strategy == null || drivers == null) {
+            throw new IllegalArgumentException("Driver strategy and candidates are required");
         }
         Order order = getOrder(orderId);
         if (order.getAssignedDriver() != null || order.getOrderStatus() == OrderStatus.CANCELLED
@@ -149,8 +146,10 @@ public class OrderService {
             throw new IllegalStateException("Order cannot receive a driver");
         }
         Driver driver = strategy.select(drivers, order);
+        if (driver == null || !drivers.contains(driver) || !driver.isEligible(order)) {
+            throw new IllegalStateException("Strategy selected an ineligible driver");
+        }
         order.assignDriver(driver);
-        driver.markBusy();
         for (OrderObserver observer : observers) {
             observer.onDriverAssigned(order, driver);
         }
@@ -171,7 +170,8 @@ public class OrderService {
                 || order.getPaymentStatus() == PaymentStatus.PAID) {
             throw new IllegalStateException("Payment cannot be changed for this order");
         }
-        boolean accepted = Double.isFinite(amount) && amount >= 0
+        boolean accepted = Double.isFinite(amount)
+                && Double.compare(amount, order.getTotalPrice()) == 0
                 && paymentGateway.processCash(order, amount);
         order.recordPayment(accepted);
         return accepted;

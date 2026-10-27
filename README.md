@@ -14,6 +14,9 @@ mvn verify
 java -cp target/classes app.Main
 ```
 
+On macOS or Linux, `./scripts/test.sh` runs both commands. On Windows, run the
+two commands above in a terminal with Maven and a JDK on the PATH.
+
 The JaCoCo HTML report is generated at `target/site/jacoco/index.html` by
 `mvn verify`. JUnit 5 tests cover valid and invalid order flows, pricing,
 driver selection, order states, and type-specific rules. Mockito tests verify
@@ -42,7 +45,8 @@ notifications, payment, and clock interactions.
   orders cannot be changed.
 - Driver selection can rank eligible drivers by proximity or ETA. Eligibility
   considers availability, capacity, vehicle distance limits, and electric
-  vehicle range.
+  vehicle range. Assignment reserves a driver; cancellation or delivery releases
+  that driver.
 - Food pricing, discounts, and delivery fees use replaceable strategies. Cash
   payment accepts the exact quoted total and records paid or rejected status.
 - Customer, restaurant, and driver observers can receive assignment and status

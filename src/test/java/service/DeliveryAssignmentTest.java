@@ -108,4 +108,58 @@ class DeliveryAssignmentTest {
         assertEquals(2, driverMessages.size());
         assertTrue(driverMessages.get(0).contains("Assigned"));
     }
+
+    @Test
+    void cancellingAnAssignedPendingOrderReleasesItsDriver() {
+        Driver driver = new Driver(1, DriverType.CAR, 1, 15, 20, 0);
+        orders.assignDriver(order.getId(), Arrays.asList(driver), new NearestDriverStrategy());
+        assertFalse(driver.isAvailable());
+
+        assertTrue(orders.cancelOrder(order.getId()));
+        assertTrue(driver.isAvailable());
+        assertThrows(IllegalStateException.class,
+                () -> orders.assignDriver(order.getId(), Arrays.asList(driver),
+                        new NearestDriverStrategy()));
+    }
+
+    @Test
+    void customStrategyCannotAssignBusyOrIneligibleDriver() {
+        Driver busy = new Driver(1, DriverType.CAR, 1, 15, 20, 0);
+        busy.markBusy();
+        Driver bicycle = new Driver(2, DriverType.BICYCLE, 1, 10, 4, 0);
+        Driver outsider = new Driver(3, DriverType.CAR, 1, 10, 20, 0);
+        List<Driver> candidates = Arrays.asList(busy, bicycle);
+
+        for (Driver selected : Arrays.asList(busy, bicycle, outsider)) {
+            DriverSelectionStrategy invalidStrategy = new DriverSelectionStrategy() {
+                @Override
+                public java.util.Comparator<Driver> ranking() {
+                    return java.util.Comparator.comparingInt(Driver::getId);
+                }
+
+                @Override
+                public Driver select(List<Driver> ignored, Order ignoredOrder) {
+                    return selected;
+                }
+            };
+            assertThrows(IllegalStateException.class,
+                    () -> orders.assignDriver(order.getId(), candidates, invalidStrategy));
+            assertNull(order.getAssignedDriver());
+        }
+        assertTrue(outsider.isAvailable());
+    }
+
+    @Test
+    void veryLargeQuantitiesDoNotOverflowDriverCapacityCheck() {
+        RestaurantService restaurants = new RestaurantService();
+        restaurants.addRestaurant(new Restaurant(1, "Pizza", "Nablus", "123", true));
+        MenuService menu = new MenuService();
+        menu.addMenuItem(new Menu(1, 1, "Free sample", "Sample", 0, true));
+        Order largeOrder = new OrderService(restaurants, menu, Clock.systemUTC()).placeOrder(
+                4, 1, Arrays.asList(new OrderRequestItem(1, Integer.MAX_VALUE),
+                        new OrderRequestItem(1, Integer.MAX_VALUE)),
+                new DeliveryAddress("Nablus", "Main 1", 1), OrderType.STANDARD, null);
+        Driver driver = new Driver(4, DriverType.CAR, 1, 10, Integer.MAX_VALUE, 0);
+        assertFalse(driver.isEligible(largeOrder));
+    }
 }
