@@ -11,8 +11,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    timeout-minutes: 15
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,14 +22,12 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Install JavaFX system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgtk-3-0 libasound2t64
+      - name: Install Xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
 
       - name: Test and generate coverage
-        run: |
-          xvfb-run -a mvn --batch-mode verify
+        run: xvfb-run -a mvn --batch-mode verify
+        timeout-minutes: 10
 
       - name: Analyze with SonarQube
         if: github.event_name == 'push'
