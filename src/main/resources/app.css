@@ -1,0 +1,14 @@
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: #f6f7fb; -fx-text-fill: #172033; }
+.login-page { -fx-background-color: linear-gradient(to bottom right, #f7f9ff, #e8edff); }
+.hero-title { -fx-font-size: 30px; -fx-font-weight: 800; -fx-text-fill: #172554; }
+.page-title { -fx-font-size: 24px; -fx-font-weight: 800; -fx-text-fill: #172033; }
+.subtitle, .hint { -fx-text-fill: #64748b; }
+.brand { -fx-font-size: 19px; -fx-font-weight: 900; -fx-text-fill: white; }
+.sidebar { -fx-background-color: #172554; }
+.nav-button { -fx-background-color: transparent; -fx-text-fill: #dbeafe; -fx-alignment: CENTER_LEFT; -fx-padding: 11px 14px; -fx-background-radius: 8px; }
+.nav-button:hover { -fx-background-color: #29438a; }
+.primary-button { -fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: 700; -fx-padding: 10px 18px; -fx-background-radius: 8px; }
+.primary-button:hover { -fx-background-color: #1d4ed8; }
+.button { -fx-background-radius: 7px; -fx-padding: 8px 14px; }
+.text-field, .password-field, .combo-box, .spinner { -fx-background-radius: 7px; -fx-border-radius: 7px; }
+.text-area { -fx-control-inner-background: white; -fx-background-radius: 8px; }

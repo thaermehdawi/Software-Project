@@ -45,6 +45,19 @@ The JaCoCo HTML report is generated at `target/site/jacoco/index.html` by
 driver selection, order states, and type-specific rules. Mockito tests verify
 notifications, payment, and clock interactions.
 
+## JavaFX GUI
+
+Run `app.Main` from IntelliJ to open the JavaFX sign-in page, or run
+`mvn javafx:run`. To use the original console entry point, pass `--console` to
+`app.Main`. The GUI uses OpenJFX 23.0.2 through Maven and the same `data/smart-food-delivery.dat`
+file as the console. Customers can browse menus, build an order, choose
+standard/express/scheduled delivery, cancel pending orders, and pay cash.
+Managers can inspect orders and drivers, assign nearest/fastest drivers, and
+advance legal order statuses. The application takes a lock beside the data
+file so a second console/GUI instance cannot overwrite the snapshot while the
+first instance is running. JavaFX 23 requires a modern JDK; CI uses JDK 21/23
+and the local GUI was verified with JDK 25.
+
 ## Local file persistence
 
 The console stores users, restaurants, menu items, drivers, orders, order
