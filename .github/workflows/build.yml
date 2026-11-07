@@ -33,7 +33,9 @@ jobs:
       - name: Build and analyze with SonarQube
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: >
+        run: |
           mvn -B clean verify
-          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.token=$SONAR_TOKEN
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.organization=thaermehdawi \
+            -Dsonar.projectKey=thaermehdawi_Software-Project \
+            -Dsonar.token="$SONAR_TOKEN"
