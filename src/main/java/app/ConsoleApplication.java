@@ -11,6 +11,7 @@ import domain.Restaurant;
 import domain.User;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -26,6 +27,8 @@ import service.MenuService;
 import service.NearestDriverStrategy;
 import service.OrderService;
 import service.RestaurantService;
+import persistence.ApplicationState;
+import persistence.FilePersistence;
 
 /** A small interactive console for trying the food delivery workflow. */
 public final class ConsoleApplication {
@@ -36,15 +39,26 @@ public final class ConsoleApplication {
     private final MenuService menus = new MenuService();
     private final OrderService orders;
     private final List<Driver> drivers = new ArrayList<>();
+    private final FilePersistence persistence;
 
     public ConsoleApplication(InputStream input, PrintStream output, Clock clock) {
+        this(input, output, clock, null);
+    }
+
+    public ConsoleApplication(InputStream input, PrintStream output, Clock clock, Path dataFile) {
         if (input == null || output == null || clock == null) {
             throw new IllegalArgumentException("Console input, output, and clock are required");
         }
         this.input = new Scanner(input, "UTF-8");
         this.output = output;
         this.orders = new OrderService(restaurants, menus, clock);
-        seedData();
+        this.persistence = dataFile == null ? null : new FilePersistence(dataFile);
+        if (persistence != null && persistence.exists()) {
+            restore(persistence.load());
+        } else {
+            seedData();
+            save();
+        }
         orders.addObserver(new CustomerNotificationObserver((customerId, message) ->
                 output.println("Notification for customer " + customerId + ": " + message)));
     }
@@ -182,6 +196,7 @@ public final class ConsoleApplication {
         }
         Order order = orders.placeOrder(customer.getId(), restaurantId, items,
                 new DeliveryAddress(city, street, distanceKm), type, scheduledFor);
+        save();
         output.println("Order placed:");
         showOrder(order);
     }
@@ -207,6 +222,7 @@ public final class ConsoleApplication {
         int orderId = readInt("Order ID to cancel: ");
         ownOrder(customer, orderId);
         orders.cancelOrder(orderId);
+        save();
         output.println("Order cancelled.");
     }
 
@@ -215,6 +231,7 @@ public final class ConsoleApplication {
         Order order = ownOrder(customer, orderId);
         output.printf(Locale.ROOT, "Amount due: %.2f NIS%n", order.getTotalPrice());
         boolean accepted = orders.processCashPayment(orderId, readDouble("Cash amount: "));
+        save();
         output.println(accepted ? "Payment accepted." : "Payment rejected.");
     }
 
@@ -249,6 +266,7 @@ public final class ConsoleApplication {
             throw new IllegalArgumentException("Unknown driver strategy");
         }
         Driver selected = orders.assignDriver(orderId, drivers, strategy);
+        save();
         output.println("Assigned driver " + selected.getId() + ".");
     }
 
@@ -257,6 +275,7 @@ public final class ConsoleApplication {
         output.println("Current status: " + orders.getOrder(orderId).getOrderStatus());
         String status = ask("New status (Confirmed, Preparing, Ready, Out for Delivery, Delivered): ");
         orders.updateOrderStatus(orderId, status);
+        save();
         output.println("Status updated.");
     }
 
@@ -300,6 +319,20 @@ public final class ConsoleApplication {
         drivers.add(new Driver(2, DriverType.CAR, 4, 15, 20, 0));
         drivers.add(new Driver(3, DriverType.BICYCLE, 1, 30, 4, 0));
         drivers.add(new Driver(4, DriverType.ELECTRIC_VEHICLE, 3, 18, 12, 30));
+    }
+
+    private void restore(ApplicationState state) {
+        for (User user : state.getUsers()) auth.register(user);
+        for (Restaurant restaurant : state.getRestaurants()) restaurants.addRestaurant(restaurant);
+        for (Menu item : state.getMenuItems()) menus.addMenuItem(item);
+        drivers.addAll(state.getDrivers());
+        for (Order order : state.getOrders()) orders.addOrder(order);
+    }
+
+    private void save() {
+        if (persistence == null) return;
+        persistence.save(new ApplicationState(auth.getAllUsers(), restaurants.getAllRestaurants(),
+                menus.getAllMenuItems(), drivers, orders.getAllOrders()));
     }
 
     private static final class EndOfInputException extends RuntimeException { }

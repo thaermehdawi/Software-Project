@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -58,11 +60,32 @@ class ConsoleApplicationTest {
         assertTrue(output.contains("Goodbye."));
     }
 
+    @Test
+    void ordersSurviveAConsoleRestart() throws Exception {
+        Path dataFile = Files.createTempDirectory("smart-food-console").resolve("state.dat");
+        String placeOrder = String.join("\n",
+                "1", "ahmad@example.com", "demo123",
+                "3", "1", "1", "Nablus", "Main Street 12", "3", "1", "2", "0",
+                "0") + "\n";
+        String firstRun = run(placeOrder, dataFile);
+        String secondRun = run(String.join("\n",
+                "1", "ahmad@example.com", "demo123", "4", "0") + "\n", dataFile);
+
+        assertTrue(firstRun.contains("Order placed:"));
+        assertTrue(secondRun.contains("Order 1 | customer 1"));
+        assertTrue(secondRun.contains("total 71.00 NIS"));
+    }
+
     private String run(String commands) throws Exception {
+        return run(commands, null);
+    }
+
+    private String run(String commands, Path dataFile) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        new ConsoleApplication(
+        ConsoleApplication application = new ConsoleApplication(
                 new ByteArrayInputStream(commands.getBytes(StandardCharsets.UTF_8)),
-                new PrintStream(bytes, true, "UTF-8"), clock).run();
+                new PrintStream(bytes, true, "UTF-8"), clock, dataFile);
+        application.run();
         return bytes.toString("UTF-8");
     }
 }

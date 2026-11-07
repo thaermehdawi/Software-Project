@@ -27,6 +27,10 @@ public class MenuService {
         }
         return restaurantMenu;
     }
+
+    public ArrayList<Menu> getAllMenuItems() {
+        return new ArrayList<>(menuItems.all());
+    }
     public ArrayList<Menu> getAvailableMenuItems(int restaurantId) {
         ArrayList<Menu> availableItems = new ArrayList<>();
         for (Menu item : menuItems.all()) {

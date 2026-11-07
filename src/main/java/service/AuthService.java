@@ -1,6 +1,7 @@
 package service;
 
 import domain.User;
+import java.util.ArrayList;
 import persistence.InMemoryRepository;
 
 public class AuthService {
@@ -30,5 +31,9 @@ public class AuthService {
             }
         }
         throw new IllegalArgumentException("Invalid credentials");
+    }
+
+    public ArrayList<User> getAllUsers() {
+        return new ArrayList<>(users.all());
     }
 }

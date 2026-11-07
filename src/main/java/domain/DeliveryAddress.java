@@ -1,10 +1,13 @@
 package domain;
 
+import java.io.Serializable;
+
 /**
  * A delivery destination and its measured route distance from the restaurant.
  * The address is immutable after construction.
  */
-public final class DeliveryAddress {
+public final class DeliveryAddress implements Serializable {
+    private static final long serialVersionUID = 1L;
     /** City used to check the restaurant's delivery zone. */
     private final String city;
     /** Street and building information needed by the driver. */

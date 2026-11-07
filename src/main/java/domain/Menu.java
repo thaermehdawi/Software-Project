@@ -1,5 +1,8 @@
 package domain;
-public class Menu {
+import java.io.Serializable;
+
+public class Menu implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int id;
     private int restaurantId;
     private String name;

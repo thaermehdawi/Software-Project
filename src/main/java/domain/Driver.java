@@ -1,6 +1,9 @@
 package domain;
 
-public class Driver {
+import java.io.Serializable;
+
+public class Driver implements Serializable {
+    private static final long serialVersionUID = 1L;
     private final int id;
     private final DriverType type;
     private final double distanceToRestaurantKm;

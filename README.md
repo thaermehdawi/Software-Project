@@ -1,7 +1,9 @@
 # Smart Food Delivery Management System
 
-Java 8 compatible, in-memory implementation of a food delivery workflow. The
-`app.Main` class starts an interactive console for customers and managers.
+Java 8 compatible implementation of a food delivery workflow. The application
+uses in-memory services during a run and persists their state to a local file
+when started through `app.Main`. The `app.Main` class starts an interactive
+console for customers and managers.
 
 ## Build and run
 
@@ -43,12 +45,28 @@ The JaCoCo HTML report is generated at `target/site/jacoco/index.html` by
 driver selection, order states, and type-specific rules. Mockito tests verify
 notifications, payment, and clock interactions.
 
+## Local file persistence
+
+The console stores users, restaurants, menu items, drivers, orders, order
+statuses, payment statuses, scheduled times, and assigned-driver relationships
+in `data/smart-food-delivery.dat`, relative to the directory from which the
+application is started. The `data/` directory is ignored by Git because it is
+runtime data, not source code.
+
+On the first run, the demo accounts and sample catalog are seeded and saved.
+On later runs, the saved snapshot is loaded instead, so saved orders and their
+state survive a restart. Successful console mutations save a new snapshot.
+Writes use a temporary file followed by an atomic replacement when the file
+system supports it. A corrupt or unsupported file causes a clear startup error;
+it is never silently replaced with demo data. The storage format is a versioned
+Java snapshot intended for this application, not a server database.
+
 ## Project layout
 
 - `src/main/java/app`: interactive console and entry point
 - `src/main/java/service`: application logic and Strategy/Observer contracts
 - `src/main/java/domain`: orders, drivers, menus, and value objects
-- `src/main/java/persistence`: in-memory record storage
+- `src/main/java/persistence`: in-memory repositories and local file snapshots
 - `src/test/java/app`: interactive console flow tests
 - `src/test/java/service`: JUnit 5 and Mockito tests
 - `docs/class-diagram.md`: UML class diagram

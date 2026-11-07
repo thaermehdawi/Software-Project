@@ -1,7 +1,10 @@
 package domain;
 
+import java.io.Serializable;
+
 /** A price snapshot for one menu item in an order. */
-public final class OrderItem {
+public final class OrderItem implements Serializable {
+    private static final long serialVersionUID = 1L;
     private final int id;
     private final int orderId;
     private final int menuItemId;
