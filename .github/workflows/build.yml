@@ -13,6 +13,7 @@ jobs:
   build:
     name: Build and Analyze
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -30,12 +31,20 @@ jobs:
           java-version: '23'
           cache: maven
 
-      - name: Build and analyze with SonarQube
+      - name: Install Xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Build and generate coverage
+        run: xvfb-run -a mvn -B clean verify
+        timeout-minutes: 10
+
+      - name: Analyze with SonarQube
+        if: github.event_name == 'push'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          mvn -B clean verify
-          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar \
             -Dsonar.organization=thaermehdawi \
             -Dsonar.projectKey=thaermehdawi_Software-Project \
             -Dsonar.token="$SONAR_TOKEN"
+        timeout-minutes: 5
