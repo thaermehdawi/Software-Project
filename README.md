@@ -6,8 +6,8 @@ The application persists its state to a local file. `app.Main` starts the GUI;
 
 ## Build and run
 
-Use Maven 3.8 or newer and JDK 23 or newer for the JavaFX client. The business
-code is compiled for Java 8 compatibility. CI uses JDK 23.
+Use Maven 3.8 or newer and JDK 21 or newer for the JavaFX client. The business
+code is compiled for Java 8 compatibility. CI uses JDK 25.
 
 ```sh
 mvn clean verify
@@ -51,7 +51,7 @@ standard/express/scheduled delivery, cancel pending orders, and pay cash.
 Managers can inspect orders and drivers, assign nearest/fastest drivers, and
 advance legal order statuses. The application takes a lock beside the data
 file so a second console/GUI instance cannot overwrite the snapshot while the
-first instance is running. JavaFX 23 requires a modern JDK; CI uses JDK 23.
+first instance is running. JavaFX 23 requires JDK 21 or newer; CI uses JDK 25.
 
 ## Local file persistence
 
