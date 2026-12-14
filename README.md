@@ -51,8 +51,7 @@ standard/express/scheduled delivery, cancel pending orders, and pay cash.
 Managers can inspect orders and drivers, assign nearest/fastest drivers, and
 advance legal order statuses. The application takes a lock beside the data
 file so a second console/GUI instance cannot overwrite the snapshot while the
-first instance is running. JavaFX 23 requires a modern JDK; CI uses JDK 21/23
-and the local GUI was verified with JDK 25.
+first instance is running. JavaFX 23 requires a modern JDK; CI uses JDK 23.
 
 ## Local file persistence
 
@@ -112,8 +111,8 @@ under `target/site/jacoco/`. Open `index.html` for the detailed coverage report.
 Run `mvn javadoc:javadoc` to generate API documentation under `target/site/apidocs/`.
 
 GitHub Actions runs the build, tests, and JaCoCo report on pushes and pull
-requests. On pushes, it also runs SonarCloud when the repository secret
-`SONAR_TOKEN` is configured. The workflow uses organization
+requests. It also runs SonarCloud analysis on pushes and pull requests when
+the repository secret `SONAR_TOKEN` is configured. The workflow uses organization
 `thaermehdawi` and project key `thaermehdawi_Software-Project`; the SonarCloud
 project and token must be set up by a repository administrator. SonarCloud
 imports the JaCoCo XML report produced by the same build.
