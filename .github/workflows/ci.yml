@@ -37,6 +37,7 @@ jobs:
         timeout-minutes: 10
 
       - name: Analyze with SonarCloud
+        id: sonar-analysis
         if: github.event_name == 'push' || github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -51,3 +52,28 @@ jobs:
           else
             echo 'SONAR_TOKEN is not configured; skipping SonarCloud analysis.'
           fi
+
+      - name: Report SonarCloud processing error
+        if: failure() && steps.sonar-analysis.outcome == 'failure'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          task_file="target/sonar/report-task.txt"
+          if [ ! -f "$task_file" ]; then
+            echo 'SonarScanner task metadata was not generated.'
+            exit 0
+          fi
+
+          task_url="$(sed -n 's/^ceTaskUrl=//p' "$task_file")"
+          if [ -z "$task_url" ]; then
+            echo 'SonarScanner task URL was not found in its metadata.'
+            exit 0
+          fi
+
+          curl --fail --silent --show-error --user "$SONAR_TOKEN:" "$task_url" \
+            | python3 -c '
+          import json, sys
+          task = json.load(sys.stdin)["task"]
+          print("SonarCloud task status:", task.get("status", "unknown"))
+          print("SonarCloud processing error:", task.get("errorMessage") or "(no error message returned)")
+          '
