@@ -108,6 +108,7 @@ stores demonstration passwords in memory.
 
 `mvn clean verify` runs JUnit tests and creates HTML and XML coverage reports
 under `target/site/jacoco/`. Open `index.html` for the detailed coverage report.
+The build enforces at least 80% line and instruction coverage.
 Run `mvn javadoc:javadoc` to generate API documentation under `target/site/apidocs/`.
 
 GitHub Actions runs the build, tests, and JaCoCo report on pushes and pull
