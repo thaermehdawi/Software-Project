@@ -14,7 +14,8 @@ mvn clean verify
 mvn javafx:run
 ```
 
-On Windows, run the commands in a terminal with Maven and JDK 23 on `PATH`.
+On Windows, run the commands in a terminal with Maven and JDK 21 or newer on
+`PATH`.
 In IntelliJ, run the Maven goal `javafx:run`. To use the console, pass
 `--console` to `app.Main`.
 
@@ -116,6 +117,8 @@ requests. It also runs SonarCloud analysis on pushes and pull requests when
 the repository secret `SONAR_TOKEN` is configured. The workflow uses organization
 `thaermehdawi` and project key `thaermehdawi_Software-Project`; the SonarCloud
 project and token must be set up by a repository administrator. SonarCloud
+must also allow analysis of private projects while this repository is private;
+otherwise the SonarCloud processing task fails during CI. SonarCloud
 imports the JaCoCo XML report produced by the same build. When a token is
 configured, the workflow waits for the SonarCloud Quality Gate result and fails
 the analysis step if the gate does not pass.
