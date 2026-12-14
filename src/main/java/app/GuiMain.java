@@ -18,6 +18,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import service.DistanceDeliveryFeeStrategy;
 import service.FastestDriverStrategy;
@@ -278,6 +279,18 @@ public final class GuiMain extends Application {
 
         restaurants.setPromptText("Choose a restaurant");
         restaurants.setPrefWidth(320);
+        restaurants.setConverter(new StringConverter<Restaurant>() {
+            @Override
+            public String toString(Restaurant restaurant) {
+                return restaurant == null ? "" : restaurant.getName();
+            }
+
+            @Override
+            public Restaurant fromString(String value) {
+                return null;
+            }
+        });
+        restaurants.getSelectionModel().selectFirst();
 
         VBox menuRows = new VBox(8);
         menuRows.setPadding(new Insets(10));
