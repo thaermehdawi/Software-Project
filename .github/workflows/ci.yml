@@ -46,6 +46,7 @@ jobs:
             mvn --batch-mode org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar \
               -Dsonar.organization=thaermehdawi \
               -Dsonar.projectKey=thaermehdawi_Software-Project \
+              -Dsonar.qualitygate.wait=true \
               -Dsonar.token="$SONAR_TOKEN"
           else
             echo 'SONAR_TOKEN is not configured; skipping SonarCloud analysis.'

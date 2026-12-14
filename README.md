@@ -116,4 +116,6 @@ requests. It also runs SonarCloud analysis on pushes and pull requests when
 the repository secret `SONAR_TOKEN` is configured. The workflow uses organization
 `thaermehdawi` and project key `thaermehdawi_Software-Project`; the SonarCloud
 project and token must be set up by a repository administrator. SonarCloud
-imports the JaCoCo XML report produced by the same build.
+imports the JaCoCo XML report produced by the same build. When a token is
+configured, the workflow waits for the SonarCloud Quality Gate result and fails
+the analysis step if the gate does not pass.
