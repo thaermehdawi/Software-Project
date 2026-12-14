@@ -90,6 +90,7 @@ public final class GuiMain extends Application {
         form.setHgap(12);
         form.setVgap(12);
         form.setMaxWidth(430);
+        form.getStyleClass().add("login-card");
 
         // IDs added for TestFX
         TextField email = new TextField();
@@ -409,8 +410,6 @@ public final class GuiMain extends Application {
         });
 
         refresh.run();
-
-        VBox.setVgrow(menuRows, Priority.ALWAYS);
 
         root.getChildren().addAll(
                 new Label("Restaurant"),
