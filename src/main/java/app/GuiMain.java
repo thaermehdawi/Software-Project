@@ -1,6 +1,7 @@
 package app;
 
 import domain.DeliveryAddress;
+import domain.CustomerNotification;
 import domain.Driver;
 import domain.Menu;
 import domain.Order;
@@ -39,10 +40,17 @@ public final class GuiMain extends Application {
     private static final Path DATA =
             Paths.get("data", "smart-food-delivery.dat");
 
-    private final ApplicationContext context =
-            new ApplicationContext(DATA, Clock.systemDefaultZone());
+    private final Path dataFile;
+    private final ApplicationContext context;
 
-    private final TextArea notifications = new TextArea();
+    public GuiMain() {
+        this(DATA);
+    }
+
+    GuiMain(Path dataFile) {
+        this.dataFile = dataFile;
+        this.context = new ApplicationContext(dataFile, Clock.systemDefaultZone());
+    }
 
     private Stage stage;
     private User session;
@@ -57,7 +65,7 @@ public final class GuiMain extends Application {
         stage = primaryStage;
 
         try {
-            lock = SingleInstanceLock.acquire(DATA);
+            lock = SingleInstanceLock.acquire(dataFile);
         } catch (RuntimeException e) {
             alert(Alert.AlertType.ERROR, "Startup error", e.getMessage());
             return;
@@ -574,10 +582,6 @@ public final class GuiMain extends Application {
 
             context.save();
 
-            notifications.appendText(
-                    "Order #" + o.getId() + " placed.\n"
-            );
-
             alert(
                     Alert.AlertType.INFORMATION,
                     "Order placed",
@@ -865,13 +869,15 @@ public final class GuiMain extends Application {
                 "Order and delivery updates."
         );
 
+        TextArea notifications = new TextArea();
         notifications.setEditable(false);
-
-        if (notifications.getText().isEmpty()) {
-            notifications.setText(
-                    "No notifications yet.\n"
-            );
+        StringBuilder text = new StringBuilder();
+        for (CustomerNotification notification : context.notificationsFor(session.getId())) {
+            text.append(notification.getCreatedAt().format(
+                    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))
+                    .append("  ").append(notification.getMessage()).append('\n');
         }
+        notifications.setText(text.length() == 0 ? "No notifications yet.\n" : text.toString());
 
         root.getChildren().add(notifications);
 

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -29,11 +31,29 @@ import javafx.stage.WindowEvent;
 public class GuiMainTest extends ApplicationTest {
 
     private Stage primaryStage;
+    private Path testDirectory;
+
+    private void pressButton(String text) {
+        Button button = lookup(text).queryButton();
+        interact(button::fire);
+    }
+
+    private void signIn(String email, String password) {
+        TextField emailField = lookup("#email").queryAs(TextField.class);
+        PasswordField passwordField = lookup("#password").queryAs(PasswordField.class);
+        Button button = lookup("Sign in").queryButton();
+        interact(() -> {
+            emailField.setText(email);
+            passwordField.setText(password);
+            button.fire();
+        });
+    }
 
     @Override
     public void start(Stage stage) throws Exception {
         primaryStage = stage;
-        new GuiMain().start(stage);
+        testDirectory = Files.createTempDirectory("smart-food-gui-test");
+        new GuiMain(testDirectory.resolve("state.dat")).start(stage);
     }
 
     @AfterEach
@@ -61,6 +81,15 @@ public class GuiMainTest extends ApplicationTest {
                 primaryStage.close();
             }
         });
+        try {
+            if (testDirectory != null) {
+                Files.deleteIfExists(testDirectory.resolve("state.dat"));
+                Files.deleteIfExists(testDirectory.resolve("state.dat.lock"));
+                Files.deleteIfExists(testDirectory);
+            }
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Could not clean up GUI test data", exception);
+        }
     }
 
     // =====================================
@@ -82,16 +111,7 @@ public class GuiMainTest extends ApplicationTest {
     @Test
     void testCustomerLogin() {
 
-        TextField email = lookup("#email")
-                .queryAs(TextField.class);
-
-        PasswordField password = lookup("#password")
-                .queryAs(PasswordField.class);
-
-        clickOn(email).write("ahmad@example.com");
-        clickOn(password).write("demo123");
-
-        clickOn("Sign in");
+        signIn("ahmad@example.com", "demo123");
 
         assertNotNull(
             lookup("Order food").queryButton()
@@ -105,16 +125,7 @@ public class GuiMainTest extends ApplicationTest {
     @Test
     void testManagerLogin() {
 
-        TextField email = lookup("#email")
-                .queryAs(TextField.class);
-
-        PasswordField password = lookup("#password")
-                .queryAs(PasswordField.class);
-
-        clickOn(email).write("manager@example.com");
-        clickOn(password).write("manager123");
-
-        clickOn("Sign in");
+        signIn("manager@example.com", "manager123");
 
         assertNotNull(
             lookup("Orders").queryButton()
@@ -128,19 +139,17 @@ public class GuiMainTest extends ApplicationTest {
     @Test
     void testCustomerNavigation() {
 
-        clickOn("#email").write("ahmad@example.com");
-        clickOn("#password").write("demo123");
-        clickOn("Sign in");
+        signIn("ahmad@example.com", "demo123");
 
         // My orders
-        clickOn("My orders");
+        pressButton("My orders");
 
         assertNotNull(
             lookup("Cancel pending").queryButton()
         );
 
         // Notifications
-        clickOn("Notifications");
+        pressButton("Notifications");
 
         TextArea notifications = lookup(".text-area")
                 .queryAs(TextArea.class);
@@ -152,14 +161,14 @@ public class GuiMainTest extends ApplicationTest {
         );
 
         // Order food
-        clickOn("Order food");
+        pressButton("Order food");
 
         assertNotNull(
             lookup("Review cart and checkout").queryButton()
         );
 
         // Logout
-        clickOn("Log out");
+        pressButton("Log out");
 
         assertNotNull(
             lookup("Sign in").queryButton()
@@ -173,33 +182,31 @@ public class GuiMainTest extends ApplicationTest {
     @Test
     void testManagerNavigation() {
 
-        clickOn("#email").write("manager@example.com");
-        clickOn("#password").write("manager123");
-        clickOn("Sign in");
+        signIn("manager@example.com", "manager123");
 
         // Drivers
-        clickOn("Drivers");
+        pressButton("Drivers");
 
         assertNotNull(
             lookup("Availability and vehicle information.").query()
         );
 
         // Restaurants and menus
-        clickOn("Restaurants & menus");
+        pressButton("Restaurants & menus");
 
         assertNotNull(
             lookup("Current restaurant and menu availability.").query()
         );
 
         // Orders
-        clickOn("Orders");
+        pressButton("Orders");
 
         assertNotNull(
             lookup("Assign driver").queryButton()
         );
 
         // Logout
-        clickOn("Log out");
+        pressButton("Log out");
 
         assertNotNull(
             lookup("Sign in").queryButton()
@@ -214,9 +221,7 @@ public class GuiMainTest extends ApplicationTest {
     void testCustomerCheckoutDialog() throws TimeoutException {
 
         // Step 1: Login as customer
-        clickOn("#email").write("ahmad@example.com");
-        clickOn("#password").write("demo123");
-        clickOn("Sign in");
+        signIn("ahmad@example.com", "demo123");
 
         // Step 2: Select restaurant
         @SuppressWarnings("unchecked")

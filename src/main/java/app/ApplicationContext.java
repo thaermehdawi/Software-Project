@@ -1,6 +1,7 @@
 package app;
 
 import domain.Driver;
+import domain.CustomerNotification;
 import domain.DriverType;
 import domain.Menu;
 import domain.Order;
@@ -9,12 +10,14 @@ import domain.User;
 import persistence.ApplicationState;
 import persistence.FilePersistence;
 import service.AuthService;
+import service.CustomerNotificationObserver;
 import service.MenuService;
 import service.OrderService;
 import service.RestaurantService;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,10 +28,16 @@ public final class ApplicationContext {
     private final MenuService menus = new MenuService();
     private final OrderService orders;
     private final List<Driver> drivers = new ArrayList<>();
+    private final List<CustomerNotification> notifications = new ArrayList<>();
+    private final Clock clock;
     private final FilePersistence persistence;
 
     public ApplicationContext(Path dataFile, Clock clock) {
         orders = new OrderService(restaurants, menus, clock);
+        this.clock = clock;
+        orders.addObserver(new CustomerNotificationObserver((customerId, message) ->
+                notifications.add(new CustomerNotification(customerId, message,
+                        LocalDateTime.now(this.clock)))));
         persistence = new FilePersistence(dataFile);
         if (persistence.exists()) {
             restore(persistence.load());
@@ -58,13 +67,25 @@ public final class ApplicationContext {
         return drivers;
     }
 
+    /** Returns the most recent updates for this customer first. */
+    public List<CustomerNotification> notificationsFor(int customerId) {
+        List<CustomerNotification> result = new ArrayList<>();
+        for (int index = notifications.size() - 1; index >= 0; index--) {
+            CustomerNotification notification = notifications.get(index);
+            if (notification.getCustomerId() == customerId) {
+                result.add(notification);
+            }
+        }
+        return result;
+    }
+
     public void save() {
         persistence.save(new ApplicationState(
                 auth.getAllUsers(),
                 restaurants.getAllRestaurants(),
                 menus.getAllMenuItems(),
                 drivers,
-                orders.getAllOrders()));
+                orders.getAllOrders(), notifications));
     }
 
     private void seed() {
@@ -88,6 +109,7 @@ public final class ApplicationContext {
     }
 
     private void restore(ApplicationState state) {
+        notifications.addAll(state.getNotifications());
         for (User user : state.getUsers()) {
             auth.register(user);
         }
