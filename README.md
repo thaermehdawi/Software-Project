@@ -1,26 +1,23 @@
 # Smart Food Delivery Management System
 
-Java 8 compatible implementation of a food delivery workflow. The application
-uses in-memory services during a run and persists their state to a local file
-when started through `app.Main`. The `app.Main` class starts an interactive
-console for customers and managers.
+Java 8 source-compatible food delivery workflow with a JavaFX desktop client.
+The application persists its state to a local file. `app.Main` starts the GUI;
+`app.Main --console` starts the interactive console.
 
 ## Build and run
 
-Use Maven 3.8 or newer and a JDK 8 or newer. CI uses JDK 21 while compiling the
-application for Java 8.
+Use Maven 3.8 or newer and JDK 21 or newer for the JavaFX client. The business
+code is compiled for Java 8 compatibility. CI uses JDK 25.
 
 ```sh
-mvn verify
-java -cp target/classes app.Main
+mvn clean verify
+mvn javafx:run
 ```
 
-On macOS or Linux, `./scripts/test.sh` runs the build and tests; then use the
-`java` command above to start the console. On Windows, run the two commands in
-a terminal with Maven and a JDK on the PATH. In NetBeans, open this folder as a
-Maven project and run the `app.Main` class; enter choices in its Output window.
-If that window does not accept keyboard input, run the `java` command above in
-a terminal after building the project.
+On Windows, run the commands in a terminal with Maven and JDK 21 or newer on
+`PATH`.
+In IntelliJ, run the Maven goal `javafx:run`. To use the console, pass
+`--console` to `app.Main`.
 
 The console has two sample accounts:
 
@@ -55,8 +52,7 @@ standard/express/scheduled delivery, cancel pending orders, and pay cash.
 Managers can inspect orders and drivers, assign nearest/fastest drivers, and
 advance legal order statuses. The application takes a lock beside the data
 file so a second console/GUI instance cannot overwrite the snapshot while the
-first instance is running. JavaFX 23 requires a modern JDK; CI uses JDK 21/23
-and the local GUI was verified with JDK 25.
+first instance is running. JavaFX 23 requires JDK 21 or newer; CI uses JDK 25.
 
 ## Local file persistence
 
@@ -109,9 +105,20 @@ The in-memory data is lost when the process exits. Delivery distance is supplied
 by the caller rather than calculated from a mapping service. The sample login
 stores demonstration passwords in memory.
 
-## SonarQube
+## JaCoCo and SonarCloud
 
-The GitHub Actions workflow always runs `mvn verify`. To enable SonarQube analysis
-on pushes, add repository secrets `SONAR_HOST_URL` and `SONAR_TOKEN`, then create a
-SonarQube project for this Maven project. The analysis uses the JaCoCo XML report
-generated in the build step.
+`mvn clean verify` runs JUnit tests and creates HTML and XML coverage reports
+under `target/site/jacoco/`. Open `index.html` for the detailed coverage report.
+The build enforces at least 80% line and instruction coverage.
+Run `mvn javadoc:javadoc` to generate API documentation under `target/site/apidocs/`.
+
+GitHub Actions runs the build, tests, and JaCoCo report on pushes and pull
+requests. It also runs SonarCloud analysis on pushes and pull requests when
+the repository secret `SONAR_TOKEN` is configured. The workflow uses organization
+`thaermehdawi` and project key `thaermehdawi_Software-Project`; the SonarCloud
+project and token must be set up by a repository administrator. SonarCloud
+must also allow analysis of private projects while this repository is private;
+otherwise the SonarCloud processing task fails during CI. SonarCloud
+imports the JaCoCo XML report produced by the same build. When a token is
+configured, the workflow waits for the SonarCloud Quality Gate result and fails
+the analysis step if the gate does not pass.

@@ -1,6 +1,7 @@
 package app;
 
 import domain.DeliveryAddress;
+import domain.CustomerNotification;
 import domain.Driver;
 import domain.DriverType;
 import domain.Menu;
@@ -39,6 +40,7 @@ public final class ConsoleApplication {
     private final MenuService menus = new MenuService();
     private final OrderService orders;
     private final List<Driver> drivers = new ArrayList<>();
+    private final List<CustomerNotification> notifications = new ArrayList<>();
     private final FilePersistence persistence;
 
     public ConsoleApplication(InputStream input, PrintStream output, Clock clock) {
@@ -59,8 +61,10 @@ public final class ConsoleApplication {
             seedData();
             save();
         }
-        orders.addObserver(new CustomerNotificationObserver((customerId, message) ->
-                output.println("Notification for customer " + customerId + ": " + message)));
+        orders.addObserver(new CustomerNotificationObserver((customerId, message) -> {
+            notifications.add(new CustomerNotification(customerId, message, LocalDateTime.now(clock)));
+            output.println("Notification for customer " + customerId + ": " + message);
+        }));
     }
 
     public void run() {
@@ -322,6 +326,7 @@ public final class ConsoleApplication {
     }
 
     private void restore(ApplicationState state) {
+        notifications.addAll(state.getNotifications());
         for (User user : state.getUsers()) auth.register(user);
         for (Restaurant restaurant : state.getRestaurants()) restaurants.addRestaurant(restaurant);
         for (Menu item : state.getMenuItems()) menus.addMenuItem(item);
@@ -332,7 +337,7 @@ public final class ConsoleApplication {
     private void save() {
         if (persistence == null) return;
         persistence.save(new ApplicationState(auth.getAllUsers(), restaurants.getAllRestaurants(),
-                menus.getAllMenuItems(), drivers, orders.getAllOrders()));
+                menus.getAllMenuItems(), drivers, orders.getAllOrders(), notifications));
     }
 
     private static final class EndOfInputException extends RuntimeException { }

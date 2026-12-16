@@ -1,11 +1,17 @@
-name: Java CI
+name: Build, Coverage, and SonarCloud
 
 on:
   push:
+  workflow_dispatch:
   pull_request:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -13,30 +19,62 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: maven
 
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
-      - name: Test and generate coverage
-        run: xvfb-run -a mvn --batch-mode verify
+      - name: Build, test, and generate JaCoCo reports
+        run: xvfb-run -a mvn --batch-mode clean verify
         timeout-minutes: 10
 
-      - name: Analyze with SonarQube
-        if: github.event_name == 'push'
+      - name: Analyze with SonarCloud
+        id: sonar-analysis
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         env:
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          if [ -n "$SONAR_HOST_URL" ] && [ -n "$SONAR_TOKEN" ]; then
-            mvn --batch-mode org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar
+          if [ -n "$SONAR_TOKEN" ]; then
+            mvn --batch-mode org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar \
+              -Dsonar.organization=thaermehdawi \
+              -Dsonar.projectKey=thaermehdawi_Software-Project \
+              -Dsonar.qualitygate.wait=true \
+              -Dsonar.token="$SONAR_TOKEN"
           else
-            echo 'SonarQube secrets are not configured; skipping analysis.'
+            echo 'SONAR_TOKEN is not configured; skipping SonarCloud analysis.'
           fi
+
+      - name: Report SonarCloud processing error
+        if: failure() && steps.sonar-analysis.outcome == 'failure'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          task_file="target/sonar/report-task.txt"
+          if [ ! -f "$task_file" ]; then
+            echo 'SonarScanner task metadata was not generated.'
+            exit 0
+          fi
+
+          task_url="$(sed -n 's/^ceTaskUrl=//p' "$task_file")"
+          if [ -z "$task_url" ]; then
+            echo 'SonarScanner task URL was not found in its metadata.'
+            exit 0
+          fi
+
+          curl --fail --silent --show-error --user "$SONAR_TOKEN:" "$task_url" \
+            | python3 -c '
+          import json, sys
+          task = json.load(sys.stdin)["task"]
+          print("SonarCloud task status:", task.get("status", "unknown"))
+          print("SonarCloud processing error:", task.get("errorMessage") or "(no error message returned)")
+          '
