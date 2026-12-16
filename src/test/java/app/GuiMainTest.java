@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -256,68 +256,100 @@ public class GuiMainTest extends ApplicationTest {
 
         Platform.runLater(() -> checkout.fire());
 
-        // Step 5: Wait for checkout dialog
-        WaitForAsyncUtils.waitFor(
-            10,
-            TimeUnit.SECONDS,
-            () -> {
+        DialogPane pane = waitForDialog();
+        interact(() -> ((Button) pane.lookupButton(ButtonType.CANCEL)).fire());
+        WaitForAsyncUtils.waitForFxEvents();
+        pressButton("My orders");
+        assertFalse(lookup(".text-area").queryAs(TextArea.class).getText().contains("Order #"));
+    }
 
-                AtomicBoolean found = new AtomicBoolean(false);
-
-                interact(() -> {
-
-                    for (Window window : Window.getWindows()) {
-
-                        if (window.isShowing()
-                                && window != primaryStage
-                                && window.getScene() != null
-                                && window.getScene().getRoot()
-                                        instanceof DialogPane) {
-
-                            found.set(true);
-                            break;
-                        }
+    private DialogPane waitForDialog() throws TimeoutException {
+        AtomicReference<DialogPane> result =
+                new AtomicReference<>();
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, () -> {
+            interact(() -> {
+                for (Window window : Window.getWindows()) {
+                    if (window.isShowing() && window.getScene() != null
+                            && window.getScene().getRoot() instanceof DialogPane) {
+                        result.set((DialogPane) window.getScene().getRoot());
                     }
-                });
+                }
+            });
+            return result.get() != null;
+        });
+        return result.get();
+    }
 
-                return found.get();
-            }
-        );
-
-        // Step 6: Find and cancel checkout
-        AtomicBoolean cancelled = new AtomicBoolean(false);
-
+    private void confirmAlert(String expected) throws TimeoutException {
+        DialogPane alert = waitForDialog();
         interact(() -> {
+            String message = alert.getContentText();
+            ((Button) alert.lookupButton(ButtonType.OK)).fire();
+            assertTrue(message.contains(expected), message);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+    }
 
-            for (Window window : Window.getWindows()) {
-
-                if (window.isShowing()
-                        && window != primaryStage
-                        && window.getScene() != null
-                        && window.getScene().getRoot()
-                                instanceof DialogPane) {
-
-                    DialogPane pane =
-                            (DialogPane) window.getScene().getRoot();
-
-                    Button cancelButton =
-                            (Button) pane.lookupButton(
-                                ButtonType.CANCEL
-                            );
-
-                    assertNotNull(cancelButton);
-
-                    cancelButton.fire();
-
-                    cancelled.set(true);
-                    break;
+    private void placeOrder() throws TimeoutException {
+        signIn("ahmad@example.com", "demo123");
+        Spinner<?> quantity = lookup(".spinner").queryAs(Spinner.class);
+        Button checkout = lookup("Review cart and checkout").queryButton();
+        interact(() -> quantity.increment());
+        Platform.runLater(checkout::fire);
+        DialogPane pane = waitForDialog();
+        interact(() -> {
+            javafx.scene.layout.GridPane form = (javafx.scene.layout.GridPane) pane.getContent();
+            for (javafx.scene.Node node : form.getChildren()) {
+                if (node instanceof TextField && Integer.valueOf(1).equals(
+                        javafx.scene.layout.GridPane.getRowIndex(node))) {
+                    ((TextField) node).setText("Main Street 12");
                 }
             }
+            ButtonType submit = pane.getButtonTypes().stream()
+                    .filter(type -> "Place order".equals(type.getText()))
+                    .findFirst().orElseThrow(AssertionError::new);
+            ((Button) pane.lookupButton(submit)).fire();
         });
+        confirmAlert("Order #1");
+    }
 
-        assertTrue(
-            cancelled.get(),
-            "Checkout dialog should be cancelled"
-        );
+    private void selectFirstOrder() {
+        TextField id = lookup((javafx.scene.Node node) -> node instanceof TextField
+                && "Order ID".equals(((TextField) node).getPromptText())).queryAs(TextField.class);
+        interact(() -> id.setText("1"));
+    }
+
+    @Test
+    void customerCancelsPendingOrderAndReceivesNotification() throws TimeoutException {
+        placeOrder();
+        pressButton("My orders");
+        selectFirstOrder();
+        pressButton("Cancel pending");
+        assertTrue(lookup(".text-area").queryAs(TextArea.class).getText().contains("CANCELLED"));
+        pressButton("Notifications");
+        String updates = lookup(".text-area").queryAs(TextArea.class).getText();
+        assertTrue(updates.contains("CANCELLED"), updates);
+    }
+
+    @Test
+    void managerAssignsDriverAndConfirmsOrder() throws TimeoutException {
+        placeOrder();
+        pressButton("Log out");
+        signIn("manager@example.com", "manager123");
+        pressButton("Orders");
+        selectFirstOrder();
+        Button assign = lookup("Assign driver").queryButton();
+        Platform.runLater(assign::fire);
+        confirmAlert("assigned.");
+        ComboBox<?> status = lookup((javafx.scene.Node node) -> node instanceof ComboBox
+                && ((ComboBox<?>) node).getItems().contains(domain.OrderStatus.CONFIRMED))
+                .queryAs(ComboBox.class);
+        interact(() -> status.getSelectionModel().select(
+                status.getItems().indexOf(domain.OrderStatus.CONFIRMED)));
+        pressButton("Update status");
+        domain.Order saved = new persistence.FilePersistence(testDirectory.resolve("state.dat"))
+                .load().getOrders().get(0);
+        assertNotNull(saved.getAssignedDriver());
+        assertEquals(domain.OrderStatus.CONFIRMED, saved.getOrderStatus());
     }
 }

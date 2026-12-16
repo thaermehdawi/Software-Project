@@ -58,23 +58,37 @@ jobs:
         if: failure() && steps.sonar-analysis.outcome == 'failure'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        shell: python
         run: |
-          task_file="target/sonar/report-task.txt"
-          if [ ! -f "$task_file" ]; then
-            echo 'SonarScanner task metadata was not generated.'
-            exit 0
-          fi
+          import http.client
+          import json
+          import os
+          import pathlib
+          import urllib.parse
 
-          task_url="$(sed -n 's/^ceTaskUrl=//p' "$task_file")"
-          if [ -z "$task_url" ]; then
-            echo 'SonarScanner task URL was not found in its metadata.'
-            exit 0
-          fi
+          metadata = pathlib.Path("target/sonar/report-task.txt")
+          if not metadata.is_file():
+              print("No SonarCloud task metadata available.")
+              raise SystemExit(0)
 
-          curl --fail --silent --show-error --user "$SONAR_TOKEN:" "$task_url" \
-            | python3 -c '
-          import json, sys
-          task = json.load(sys.stdin)["task"]
-          print("SonarCloud task status:", task.get("status", "unknown"))
-          print("SonarCloud processing error:", task.get("errorMessage") or "(no error message returned)")
-          '
+          fields = dict(line.split("=", 1) for line in metadata.read_text().splitlines() if "=" in line)
+          task_id = fields.get("ceTaskId")
+          if not task_id:
+              print("No SonarCloud task ID available.")
+              raise SystemExit(0)
+
+          query = urllib.parse.urlencode({"id": task_id})
+          connection = http.client.HTTPSConnection("sonarcloud.io", timeout=15)
+          try:
+              connection.request("GET", "/api/ce/task?" + query,
+                                 headers={"Authorization": "Bearer " + os.environ["SONAR_TOKEN"]})
+              response = connection.getresponse()
+              if response.status == 200:
+                  task = json.load(response)["task"]
+                  print("SonarCloud task status:", task.get("status"))
+                  if task.get("errorMessage"):
+                      print("SonarCloud processing error:", json.dumps(task["errorMessage"]))
+              else:
+                  print("SonarCloud task lookup returned HTTP", response.status)
+          finally:
+              connection.close()
